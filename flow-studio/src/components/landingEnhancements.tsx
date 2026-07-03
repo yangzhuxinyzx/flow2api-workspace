@@ -149,21 +149,31 @@ export function ScrollProgress() {
   );
 }
 
-/** 鼠标跟随光晕 */
+/** 鼠标跟随光晕（双层：大光晕 + 小亮点） */
 export function CursorGlow() {
   const { x, y } = useMouse();
   if (x < 0) return null;
   return (
-    <div style={{
-      position: 'fixed', top: 0, left: 0,
-      width: 500, height: 500,
-      borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(139,92,246,0.07), rgba(99,102,241,0.03) 40%, transparent 65%)',
-      pointerEvents: 'none', zIndex: 1,
-      transform: `translate(${x - 250}px, ${y - 250}px)`,
-      transition: 'transform 0.12s ease-out',
-      mixBlendMode: 'screen',
-    }} />
+    <>
+      {/* 大光晕 */}
+      <div style={{
+        position: 'fixed', top: 0, left: 0, pointerEvents: 'none', zIndex: 1,
+        width: 800, height: 800, borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(139,92,246,0.12) 0%, rgba(99,102,241,0.06) 35%, transparent 65%)',
+        transform: `translate(${x - 400}px, ${y - 400}px)`,
+        transition: 'transform 0.18s ease-out',
+        mixBlendMode: 'screen',
+      }} />
+      {/* 小聚焦点 */}
+      <div style={{
+        position: 'fixed', top: 0, left: 0, pointerEvents: 'none', zIndex: 2,
+        width: 100, height: 100, borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(200,160,255,0.18) 0%, transparent 70%)',
+        transform: `translate(${x - 50}px, ${y - 50}px)`,
+        transition: 'transform 0.06s linear',
+        mixBlendMode: 'screen',
+      }} />
+    </>
   );
 }
 
@@ -263,52 +273,117 @@ export function StatBand() {
 
 /* ═══════════ How It Works ═══════════ */
 const STEPS = [
-  { num: '01', icon: 'edit_note', title: 'Describe', desc: "Type your vision in natural language. Be as specific or open-ended as you like." },
-  { num: '02', icon: 'auto_awesome', title: 'Generate', desc: "Google's most advanced models create high-fidelity video, images, and audio in seconds." },
-  { num: '03', icon: 'tune', title: 'Refine', desc: 'Use natural language to iterate. Adjust individual elements without starting over.' },
-  { num: '04', icon: 'download', title: 'Export', desc: 'Download in up to 4K with native audio. Share directly from Flow.' },
+  { num: '01', icon: 'edit_note', title: 'Describe', desc: "Type your vision in natural language. Be as specific or open-ended as you like.", gradient: 'linear-gradient(135deg, rgba(99,102,241,0.15), rgba(99,102,241,0.05))', glow: 'rgba(99,102,241,0.4)' },
+  { num: '02', icon: 'auto_awesome', title: 'Generate', desc: "Google's most advanced models create high-fidelity video, images, and audio in seconds.", gradient: 'linear-gradient(135deg, rgba(139,92,246,0.15), rgba(139,92,246,0.05))', glow: 'rgba(139,92,246,0.4)' },
+  { num: '03', icon: 'tune', title: 'Refine', desc: 'Use natural language to iterate. Adjust individual elements without starting over.', gradient: 'linear-gradient(135deg, rgba(6,182,212,0.15), rgba(6,182,212,0.05))', glow: 'rgba(6,182,212,0.4)' },
+  { num: '04', icon: 'download', title: 'Export', desc: 'Download in up to 4K with native audio. Share directly from Flow.', gradient: 'linear-gradient(135deg, rgba(236,72,153,0.15), rgba(236,72,153,0.05))', glow: 'rgba(236,72,153,0.4)' },
 ];
+
+const cardFloat = keyframes`
+  from { opacity: 0; transform: translateY(40px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+`;
 
 const StepsSection = styled.section`
   padding: 120px 32px;
   position: relative;
+  overflow: hidden;
+  &::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 600px 400px at 25% 30%, rgba(99,102,241,0.08), transparent 60%),
+      radial-gradient(ellipse 500px 350px at 75% 60%, rgba(139,92,246,0.06), transparent 60%);
+  }
 `;
-const StepsInner = styled.div` max-width: 1200px; margin: 0 auto; `;
+const StepsInner = styled.div` max-width: 1200px; margin: 0 auto; position: relative; `;
 const StepsGrid = styled.div`
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 56px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 56px; position: relative;
   @media (max-width: 900px) { grid-template-columns: repeat(2, 1fr); }
   @media (max-width: 560px) { grid-template-columns: 1fr; }
 `;
-const StepCard = styled.div`
-  position: relative; padding: 36px 28px;
-  border-radius: ${radius.lg};
-  background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-  border: 1px solid rgba(255,255,255,0.08);
-  transition: border-color 0.4s, background 0.4s;
-  overflow: hidden;
-  &::before {
-    content: ''; position: absolute; inset: 0;
-    background: radial-gradient(circle at 50% 0%, rgba(139,92,246,0.1), transparent 60%);
-    opacity: 0; transition: opacity 0.4s;
+const ConnectorLine = styled.div`
+  position: absolute; top: 80px; left: 25%; right: 25%; height: 2px;
+  background: linear-gradient(90deg,
+    rgba(99,102,241,0.3), rgba(139,92,246,0.3), rgba(6,182,212,0.3), rgba(236,72,153,0.3)
+  );
+  &::before, &::after {
+    content: ''; position: absolute; top: -3px; width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255,255,255,0.4); box-shadow: 0 0 12px rgba(255,255,255,0.6);
   }
-  &:hover { border-color: rgba(192,132,252,0.3); }
-  &:hover::before { opacity: 1; }
+  &::before { left: 0; }
+  &::after { right: 0; }
+  @media (max-width: 900px) { display: none; }
 `;
-const StepNum = styled.div`
-  font-family: ${fonts.display}; font-size: 14px; font-weight: 600;
-  color: rgba(192,132,252,0.6); letter-spacing: 1px; margin-bottom: 20px;
+const StepCard = styled.div<{ $index: number; $gradient: string; $glow: string }>`
+  position: relative; padding: 36px 28px;
+  border-radius: 20px;
+  background: ${p => p.$gradient};
+  border: 1px solid rgba(255,255,255,0.12);
+  transition: all 0.5s cubic-bezier(0.16,1,0.3,1);
+  overflow: hidden; cursor: pointer;
+  animation: ${cardFloat} 0.8s cubic-bezier(0.16,1,0.3,1) ${p => p.$index * 0.12}s both;
+
+  &::before {
+    content: ''; position: absolute; inset: -1px;
+    border-radius: 20px;
+    padding: 1px;
+    background: linear-gradient(135deg, ${p => p.$glow}, transparent 60%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0; transition: opacity 0.5s;
+  }
+  &::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 0%, ${p => p.$glow.replace('0.4', '0.15')}, transparent 70%);
+    opacity: 0; transition: opacity 0.5s;
+  }
+
+  &:hover {
+    transform: perspective(800px) rotateY(0deg) translateY(-8px);
+    border-color: rgba(255,255,255,0.25);
+    box-shadow: 0 12px 48px ${p => p.$glow.replace('0.4', '0.25')}, 0 0 0 1px ${p => p.$glow.replace('0.4', '0.15')};
+  }
+  &:hover::before, &:hover::after { opacity: 1; }
 `;
-const StepIcon = styled.div`
-  width: 48px; height: 48px; border-radius: ${radius.md};
-  background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.2);
-  display: flex; align-items: center; justify-content: center; margin-bottom: 20px; color: #c084fc;
+const StepNum = styled.div<{ $glow: string }>`
+  font-family: ${fonts.display}; font-size: 32px; font-weight: 700;
+  background: linear-gradient(135deg, #fff, ${p => p.$glow.replace('0.4', '0.9')});
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -1px; margin-bottom: 24px;
+  text-shadow: 0 0 24px ${p => p.$glow};
+  filter: drop-shadow(0 0 12px ${p => p.$glow});
+`;
+const StepIcon = styled.div<{ $glow: string }>`
+  width: 52px; height: 52px; border-radius: ${radius.md};
+  background: ${p => p.$glow.replace('0.4', '0.15')};
+  border: 1px solid ${p => p.$glow.replace('0.4', '0.3')};
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 20px; color: #fff;
+  box-shadow: 0 0 20px ${p => p.$glow.replace('0.4', '0.2')}, inset 0 1px 0 rgba(255,255,255,0.1);
+  transition: all 0.4s;
 `;
 const StepTitle = styled.h3`
   font-family: ${fonts.display}; font-size: 22px; font-weight: 500; margin-bottom: 10px;
+  color: #fff;
 `;
 const StepDesc = styled.p`
-  font-size: ${fontSize.sm}; color: ${colors.textSecondary}; line-height: 1.6;
+  font-size: ${fontSize.sm}; color: rgba(255,255,255,0.7); line-height: 1.6;
 `;
+
+/* 每个step用独立组件保证hooks合规 */
+function TiltStep({ s, i }: { s: typeof STEPS[0]; i: number }) {
+  const ref = useTilt<HTMLDivElement>(7);
+  return (
+    <StepCard ref={ref} $index={i} $gradient={s.gradient} $glow={s.glow}>
+      <StepNum $glow={s.glow}>{s.num}</StepNum>
+      <StepIcon $glow={s.glow}><span className="material-symbols-rounded" style={{ fontSize: 24 }}>{s.icon}</span></StepIcon>
+      <StepTitle>{s.title}</StepTitle>
+      <StepDesc>{s.desc}</StepDesc>
+    </StepCard>
+  );
+}
 
 export function HowItWorks() {
   const reveal = useRevealSection();
@@ -316,23 +391,15 @@ export function HowItWorks() {
     <StepsSection id="how-it-works" ref={reveal.ref as any}>
       <StepsInner>
         <RevealDiv $vis={reveal.vis}>
-          <div style={{ fontSize: fontSize.sm, color: 'rgba(255,255,255,0.4)', marginBottom: 8 }}>How It Works</div>
+          <div style={{ fontSize: fontSize.sm, color: 'rgba(255,255,255,0.4)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '1.5px' }}>How It Works</div>
           <h2 style={{ fontFamily: fonts.display, fontSize: 'clamp(28px,3.5vw,44px)', fontWeight: 500, lineHeight: 1.15, letterSpacing: '-0.8px', marginBottom: 16 }}>
             From idea to reality<br /><GradientText>in four steps</GradientText>
           </h2>
         </RevealDiv>
-        <RevealDiv $vis={reveal.vis}>
-          <StepsGrid>
-            {STEPS.map((s) => (
-              <StepCard key={s.num}>
-                <StepNum>{s.num}</StepNum>
-                <StepIcon><span className="material-symbols-rounded">{s.icon}</span></StepIcon>
-                <StepTitle>{s.title}</StepTitle>
-                <StepDesc>{s.desc}</StepDesc>
-              </StepCard>
-            ))}
-          </StepsGrid>
-        </RevealDiv>
+        <StepsGrid>
+          <ConnectorLine />
+          {STEPS.map((s, i) => <TiltStep key={s.num} s={s} i={i} />)}
+        </StepsGrid>
       </StepsInner>
     </StepsSection>
   );

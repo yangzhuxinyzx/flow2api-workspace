@@ -73,7 +73,11 @@ export const GlobalStyle = createGlobalStyle`
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body, #root { height: 100%; width: 100%; }
   body {
-    background: ${colors.bg};
+    background:
+      radial-gradient(ellipse 110vw 60vh at 10% -5%,  rgba(99,102,241,0.18), transparent 55%),
+      radial-gradient(ellipse 80vw  55vh at 90% 5%,   rgba(139,92,246,0.14), transparent 50%),
+      radial-gradient(ellipse 60vw  50vh at 50% 100%, rgba(6,182,212,0.10),   transparent 50%),
+      #020204;
     color: ${colors.textPrimary};
     font-family: ${fonts.text};
     font-size: ${fontSize.base};

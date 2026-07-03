@@ -1,4 +1,4 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 import { colors, fonts, fontSize, radius } from '../styles/tokens';
 import { GradientText, RevealDiv, useRevealSection } from './landingEnhancements';
 import { SESSIONS } from './landingData';
@@ -22,32 +22,67 @@ const UCGrid = styled.div`
   @media (max-width: 900px) { grid-template-columns: repeat(2, 1fr); }
   @media (max-width: 600px) { grid-template-columns: 1fr; }
 `;
-const UCCard = styled.div`
-  position: relative; padding: 32px 28px;
-  border-radius: ${radius.lg};
-  background: linear-gradient(160deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-  border: 1px solid rgba(255,255,255,0.07);
-  transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
-  overflow: hidden;
-  &::after {
-    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(192,132,252,0.5), transparent);
-    transform: translateX(-100%); transition: transform 0.6s;
-  }
-  &:hover { border-color: rgba(192,132,252,0.25); transform: translateY(-4px); }
-  &:hover::after { transform: translateX(100%); }
+const UC_GLOWS = [
+  'rgba(99,102,241,0.5)',
+  'rgba(6,182,212,0.5)',
+  'rgba(236,72,153,0.5)',
+  'rgba(139,92,246,0.5)',
+  'rgba(245,158,11,0.5)',
+  'rgba(16,185,129,0.5)',
+];
+
+const ucCardIn = keyframes`
+  from { opacity: 0; transform: translateY(32px); }
+  to   { opacity: 1; transform: translateY(0); }
 `;
-const UCIcon = styled.div`
-  width: 44px; height: 44px; border-radius: ${radius.md};
-  background: rgba(139,92,246,0.08);
+
+const UCCard = styled.div<{ $i: number }>`
+  position: relative; padding: 36px 28px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.025);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.1);
+  transition: all 0.5s cubic-bezier(0.16,1,0.3,1);
+  overflow: hidden; cursor: pointer;
+  animation: ${ucCardIn} 0.7s cubic-bezier(0.16,1,0.3,1) ${p => p.$i * 0.08}s both;
+
+  /* gradient border on hover (via pseudo) */
+  &::before {
+    content: ''; position: absolute; inset: 0; border-radius: 20px;
+    background: radial-gradient(circle at 0% 0%, ${p => UC_GLOWS[p.$i % UC_GLOWS.length].replace('0.5', '0.12')}, transparent 70%);
+    opacity: 0; transition: opacity 0.5s;
+  }
+  /* shimmer sweep */
+  &::after {
+    content: ''; position: absolute; top: 0; left: -150%; width: 60%; height: 100%;
+    background: linear-gradient(105deg, transparent, rgba(255,255,255,0.06), transparent);
+    transition: left 0.7s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  &:hover {
+    transform: translateY(-6px);
+    border-color: ${p => UC_GLOWS[p.$i % UC_GLOWS.length].replace('0.5', '0.35')};
+    box-shadow:
+      0 16px 48px ${p => UC_GLOWS[p.$i % UC_GLOWS.length].replace('0.5', '0.15')},
+      0 0 0 1px ${p => UC_GLOWS[p.$i % UC_GLOWS.length].replace('0.5', '0.1')};
+  }
+  &:hover::before { opacity: 1; }
+  &:hover::after { left: 140%; }
+`;
+const UCIcon = styled.div<{ $i: number }>`
+  width: 48px; height: 48px; border-radius: 12px;
+  background: ${p => UC_GLOWS[p.$i % UC_GLOWS.length].replace('0.5', '0.12')};
+  border: 1px solid ${p => UC_GLOWS[p.$i % UC_GLOWS.length].replace('0.5', '0.25')};
   display: flex; align-items: center; justify-content: center;
-  margin-bottom: 18px; color: #c084fc;
+  margin-bottom: 20px; color: #fff;
+  box-shadow: 0 0 20px ${p => UC_GLOWS[p.$i % UC_GLOWS.length].replace('0.5', '0.15')};
+  transition: all 0.4s;
 `;
 const UCTitle = styled.h3`
-  font-family: ${fonts.display}; font-size: 20px; font-weight: 500; margin-bottom: 8px;
+  font-family: ${fonts.display}; font-size: 20px; font-weight: 500; margin-bottom: 8px; color: #fff;
 `;
 const UCDesc = styled.p`
-  font-size: ${fontSize.sm}; color: ${colors.textSecondary}; line-height: 1.5;
+  font-size: ${fontSize.sm}; color: rgba(255,255,255,0.6); line-height: 1.6;
 `;
 
 export function UseCases() {
@@ -62,8 +97,8 @@ export function UseCases() {
       </RevealDiv>
       <UCGrid>
         {USE_CASES.map((u, i) => (
-          <UCCard key={i}>
-            <UCIcon><span className="material-symbols-rounded">{u.icon}</span></UCIcon>
+          <UCCard key={i} $i={i}>
+            <UCIcon $i={i}><span className="material-symbols-rounded" style={{ fontSize: 22 }}>{u.icon}</span></UCIcon>
             <UCTitle>{u.title}</UCTitle>
             <UCDesc>{u.desc}</UCDesc>
           </UCCard>
