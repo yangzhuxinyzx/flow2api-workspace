@@ -1,0 +1,11 @@
+node_modules
+src
+*.ts
+*.tsx
+.env
+.env.local
+.git
+qa-shots
+*.png
+*.jpeg
+flow-reference-*
